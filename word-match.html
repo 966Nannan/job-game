@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Job Word Match</title>
+    <style>
+        :root {
+            --blue: #3b6fb6;
+            --blue-light: #4f87d0;
+            --blue-dark: #2a5290;
+            --orange: #e67e3a;
+            --orange-light: #f0a068;
+            --orange-dark: #c25d20;
+            --card-back: #2c3e50;
+            --card-back-inner: #34495e;
+            --bg: #eef2f7;
+            --surface: #ffffff;
+            --text: #1a2b3c;
+            --success: #27ae60;
+            --shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.16);
+            --radius: 10px;
+            --radius-sm: 7px;
+            --transition-flip: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(160deg, #e3ebf5 0%, #f0f4f8 30%, #e8eef5 60%, #f5f7fa 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 8px;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 4px 24px;
+        }
+
+        /* Header */
+        .game-header {
+            text-align: center;
+            margin-bottom: 4px;
+            width: 100%;
+        }
+        .game-title {
+            font-size: clamp(1.15rem, 3.2vw, 1.7rem);
+            font-weight: 800;
+            color: #1a365d;
+            letter-spacing: 0.02em;
+            margin-bottom: 1px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        .game-subtitle {
+            font-size: clamp(0.62rem, 1.3vw, 0.75rem);
+            color: #7b8fa1;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .stat-item {
+            background: var(--surface);
+            border-radius: 22px;
+            padding: 6px 16px;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+            color: #444;
+            white-space: nowrap;
+        }
+        .stat-icon {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+        .stat-value {
+            font-weight: 700;
+            color: #1a365d;
+            font-variant-numeric: tabular-nums;
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+            letter-spacing: 0.03em;
+        }
+        .stat-value.progress {
+            color: #e67e3a;
+        }
+
+        .btn {
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            border-radius: 20px;
+            padding: 7px 18px;
+            font-size: clamp(0.68rem, 1.3vw, 0.8rem);
+            letter-spacing: 0.03em;
+            transition: all 0.25s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            white-space: nowrap;
+            background: #fff;
+            color: #444;
+            border: 2px solid #e0e0e0;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.13);
+            border-color: #ccc;
+        }
+        .btn:active {
+            transform: scale(0.94);
+            transition: transform 0.08s;
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 6px;
+            font-size: clamp(0.6rem, 1.1vw, 0.7rem);
+            color: #666;
+            font-weight: 500;
+        }
+        .legend-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            margin-right: 3px;
+            vertical-align: middle;
+            position: relative;
+            top: -1px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+        }
+        .legend-dot.word {
+            background: var(--blue);
+        }
+        .legend-dot.desc {
+            background: var(--orange);
+        }
+
+        /* Card Grid - 5 columns */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: clamp(5px, 1.2vw, 10px);
+            width: 100%;
+            max-width: 680px;
+            perspective: 1000px;
+        }
+
+        /* Card */
+        .card {
+            aspect-ratio: 1 / 1.3;
+            cursor: pointer;
+            position: relative;
+            perspective: 700px;
+            transition: transform 0.12s ease;
+            touch-action: manipulation;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .card:active {
+            transform: scale(0.96);
+            transition: transform 0.06s ease;
+        }
+        .card.matched {
+            pointer-events: none;
+            cursor: default;
+        }
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card.matched .card-front {
+            box-shadow: 0 0 0 3px var(--success), 0 4px 18px rgba(39, 174, 96, 0.3);
+        }
+        .card.matched.fading-out {
+            animation: cardVanish 0.5s ease forwards;
+            pointer-events: none;
+        }
+        .card.matched.vanished {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        @keyframes cardVanish {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+                filter: brightness(1);
+            }
+            40% {
+                opacity: 1;
+                transform: scale(1.06);
+                filter: brightness(1.25);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.35);
+                filter: brightness(0.5);
+            }
+        }
+
+        .card.flipped {
+            pointer-events: none;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: var(--transition-flip);
+            will-change: transform;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front,
+        .card-back {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        /* Card Back */
+        .card-back {
+            background: var(--card-back);
+            background-image:
+                radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.03) 0%, transparent 45%),
+                radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+                linear-gradient(155deg, #2c3e50 0%, #34495e 40%, #2c3e50 100%);
+            border: 2.5px solid #3d566e;
+            box-shadow: var(--shadow), inset 0 0 25px rgba(0, 0, 0, 0.18);
+            z-index: 2;
+            gap: 3px;
+        }
+        .card-back-icon {
+            font-size: clamp(1.3rem, 3vw, 2rem);
+            opacity: 0.5;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+            line-height: 1;
+            pointer-events: none;
+        }
+        .card-back-dots {
+            display: flex;
+            gap: 5px;
+            pointer-events: none;
+        }
+        .card-back-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.28);
+            animation: dotPulse 1.8s infinite;
+        }
+        .card-back-dot:nth-child(2) {
+            animation-delay: 0.25s;
+        }
+        .card-back-dot:nth-child(3) {
+            animation-delay: 0.5s;
+        }
+        @keyframes dotPulse {
+            0%,
+            100% {
+                opacity: 0.25;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.75;
+                transform: scale(1.7);
+            }
+        }
+
+        /* Card Front */
+        .card-front {
+            background: var(--blue);
+            background-image: linear-gradient(140deg, #5090d8 0%, #3b6fb6 45%, #2e5d9e 100%);
+            border: 2.5px solid #5b8fd4;
+            box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transform: rotateY(180deg);
+            z-index: 1;
+            padding: 6px 5px;
+            gap: 2px;
+            color: #fff;
+            font-weight: 700;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        .card-front.desc-card {
+            background: #fef8f3;
+            background-image: linear-gradient(140deg, #fffbf7 0%, #fef5ed 45%, #fce8d6 100%);
+            border: 2.5px solid #f0a068;
+            color: #4a2c14;
+            font-weight: 500;
+        }
+        .card-front .card-type-tag {
+            font-size: clamp(0.4rem, 0.85vw, 0.55rem);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            font-weight: 800;
+            opacity: 0.7;
+            pointer-events: none;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .card-front.desc-card .card-type-tag {
+            color: #c25d20;
+            opacity: 0.75;
+        }
+        .card-front .card-content {
+            font-size: clamp(0.55rem, 1.3vw, 0.85rem);
+            line-height: 1.25;
+            pointer-events: none;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding: 0 2px;
+        }
+        .card-front .card-content::-webkit-scrollbar {
+            display: none;
+        }
+        .card-front.word-card .card-content {
+            font-size: clamp(0.7rem, 1.7vw, 1.05rem);
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+        }
+        .card-front.desc-card .card-content {
+            font-size: clamp(0.48rem, 1vw, 0.68rem);
+            font-weight: 500;
+            line-height: 1.28;
+        }
+
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        .overlay.hidden {
+            display: none;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 18px;
+            padding: clamp(18px, 4vw, 30px) clamp(16px, 3vw, 26px);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+            animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes modalPop {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-emoji {
+            font-size: clamp(2.5rem, 7vw, 4rem);
+            margin-bottom: 4px;
+            animation: bounceEmoji 0.7s ease infinite alternate;
+        }
+        @keyframes bounceEmoji {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(-16px);
+            }
+        }
+        .modal-title {
+            font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+            font-weight: 800;
+            color: #1a365d;
+            margin-bottom: 4px;
+        }
+        .modal-subtitle {
+            font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .modal-time {
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            font-weight: 800;
+            color: #e67e3a;
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+            letter-spacing: 0.04em;
+            margin-bottom: 4px;
+        }
+        .modal-stars {
+            font-size: 1.6rem;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+        }
+        .btn-play-again {
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            border-radius: 25px;
+            padding: 10px 28px;
+            font-size: 0.9rem;
+            letter-spacing: 0.04em;
+            background: linear-gradient(135deg, #3b6fb6, #2a5290);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(59, 111, 182, 0.3);
+            transition: all 0.3s;
+        }
+        .btn-play-again:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(59, 111, 182, 0.4);
+        }
+        .btn-play-again:active {
+            transform: scale(0.93);
+            transition: transform 0.08s;
+        }
+
+        /* Confetti */
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1001;
+        }
+        .confetti-container.hidden {
+            display: none;
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 14px;
+            border-radius: 2px;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100px) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            70% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(680deg) scale(0.2);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive refinements */
+        @media (max-width: 480px) {
+            .card-front {
+                padding: 4px 3px;
+                border-radius: var(--radius-sm);
+                border-width: 2px;
+            }
+            .card-back {
+                border-radius: var(--radius-sm);
+                border-width: 2px;
+            }
+            .card-front .card-content {
+                font-size: clamp(0.42rem, 1.3vw, 0.55rem);
+                line-height: 1.2;
+            }
+            .card-front.word-card .card-content {
+                font-size: clamp(0.55rem, 1.8vw, 0.7rem);
+            }
+            .card-front.desc-card .card-content {
+                font-size: clamp(0.38rem, 1.1vw, 0.5rem);
+                line-height: 1.2;
+            }
+            .card-front .card-type-tag {
+                font-size: clamp(0.35rem, 0.7vw, 0.45rem);
+            }
+            .card-back-icon {
+                font-size: clamp(1rem, 2.5vw, 1.4rem);
+            }
+            .card-back-dot {
+                width: 3px;
+                height: 3px;
+            }
+            .card-back-dots {
+                gap: 3px;
+            }
+            .stats-bar {
+                gap: 6px;
+            }
+            .stat-item {
+                padding: 5px 10px;
+                font-size: 0.65rem;
+                gap: 3px;
+            }
+            .stat-icon {
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .card-grid {
+                gap: 3px;
+            }
+            .card {
+                aspect-ratio: 1 / 1.35;
+            }
+            .card-front {
+                padding: 2px 1px;
+                border-radius: 5px;
+                border-width: 1.5px;
+            }
+            .card-back {
+                border-radius: 5px;
+                border-width: 1.5px;
+            }
+            .card-front .card-content {
+                font-size: 0.38rem;
+                line-height: 1.15;
+            }
+            .card-front.word-card .card-content {
+                font-size: 0.5rem;
+            }
+            .card-front.desc-card .card-content {
+                font-size: 0.35rem;
+                line-height: 1.15;
+            }
+            .card-front .card-type-tag {
+                font-size: 0.32rem;
+                letter-spacing: 0.04em;
+            }
+            .card-back-icon {
+                font-size: 0.9rem;
+            }
+            .card-back-dot {
+                width: 2.5px;
+                height: 2.5px;
+            }
+            .card-back-dots {
+                gap: 2px;
+            }
+            .stat-item {
+                padding: 4px 8px;
+                font-size: 0.6rem;
+                border-radius: 16px;
+            }
+            .btn {
+                padding: 5px 12px;
+                font-size: 0.6rem;
+            }
+            .legend {
+                font-size: 0.55rem;
+                gap: 8px;
+            }
+            .legend-dot {
+                width: 9px;
+                height: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <!-- Header -->
+        <div class="game-header">
+            <h1 class="game-title">🃏 Job Word Match</h1>
+            <p class="game-subtitle">Match each job with its description</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-icon">⏱️</span>
+                <span class="stat-value" id="timer">00:00</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">✅</span>
+                <span class="stat-value progress" id="progress">0 / 10</span>
+            </div>
+            <button class="btn" id="btnRestart" title="Restart Game">🔄 Restart</button>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+            <span><span class="legend-dot word"></span> Word Card</span>
+            <span><span class="legend-dot desc"></span> Description Card</span>
+        </div>
+
+        <!-- Card Grid -->
+        <div class="card-grid" id="cardGrid"></div>
+    </div>
+
+    <!-- Completion Overlay -->
+    <div class="overlay hidden" id="overlay">
+        <div class="modal">
+            <div class="modal-emoji">🎉</div>
+            <div class="modal-title">Congratulations!</div>
+            <div class="modal-subtitle">You matched all 10 pairs!</div>
+            <div class="modal-time" id="modalTime">00:00</div>
+            <div class="modal-stars" id="modalStars">⭐⭐⭐</div>
+            <button class="btn-play-again" id="btnPlayAgain">🔁 Play Again</button>
+        </div>
+    </div>
+
+    <!-- Confetti Container -->
+    <div class="confetti-container hidden" id="confettiContainer"></div>
+
+    <script>
+        (function() {
+            // --- Data: 10 pairs ---
+            const pairsData = [
+                { id: 1, word: 'waitress', desc: 'A woman who serves food and drinks' },
+                { id: 2, word: 'engineer', desc: 'Designs roads, bridges, or machines' },
+                { id: 3, word: 'instructor', desc: 'Teaches a skill or subject' },
+                { id: 4, word: 'firefighter', desc: 'Puts out fires and saves people' },
+                { id: 5, word: 'doctor', desc: 'Helps sick people get better' },
+                { id: 6, word: 'cook', desc: 'Makes food in a restaurant' },
+                { id: 7, word: 'mechanic', desc: 'Repairs cars and machines' },
+                { id: 8, word: 'accountant', desc: 'Works with numbers and money' },
+                { id: 9, word: 'tour guide', desc: 'Shows tourists around places' },
+                { id: 10, word: 'chef', desc: 'Cooks in a restaurant' },
+            ];
+
+            // --- State ---
+            let cards = [];
+            let flippedCards = [];
+            let matchedCount = 0;
+            let isLocked = false;
+            let timerSeconds = 0;
+            let timerInterval = null;
+            let timerStarted = false;
+            let gameOver = false;
+
+            // --- DOM refs ---
+            const cardGrid = document.getElementById('cardGrid');
+            const timerEl = document.getElementById('timer');
+            const progressEl = document.getElementById('progress');
+            const overlay = document.getElementById('overlay');
+            const modalTime = document.getElementById('modalTime');
+            const modalStars = document.getElementById('modalStars');
+            const confettiContainer = document.getElementById('confettiContainer');
+            const btnRestart = document.getElementById('btnRestart');
+            const btnPlayAgain = document.getElementById('btnPlayAgain');
+
+            // --- Helpers ---
+            function shuffle(arr) {
+                const a = arr.slice();
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            }
+
+            function formatTime(seconds) {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            }
+
+            function startTimer() {
+                if (timerStarted) return;
+                timerStarted = true;
+                timerInterval = setInterval(() => {
+                    timerSeconds++;
+                    timerEl.textContent = formatTime(timerSeconds);
+                }, 1000);
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+
+            function resetTimer() {
+                stopTimer();
+                timerSeconds = 0;
+                timerStarted = false;
+                timerEl.textContent = '00:00';
+            }
+
+            function updateProgress() {
+                progressEl.textContent = matchedCount + ' / 10';
+            }
+
+            // --- Build cards ---
+            function buildCards() {
+                cards = [];
+                pairsData.forEach(pair => {
+                    cards.push({
+                        pairId: pair.id,
+                        type: 'word',
+                        content: pair.word,
+                        uniqueId: 'pair' + pair.id + '_word',
+                    });
+                    cards.push({
+                        pairId: pair.id,
+                        type: 'desc',
+                        content: pair.desc,
+                        uniqueId: 'pair' + pair.id + '_desc',
+                    });
+                });
+                cards = shuffle(cards);
+            }
+
+            function renderCards() {
+                cardGrid.innerHTML = '';
+                cards.forEach((cardData, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.dataset.index = index;
+                    card.dataset.pairId = cardData.pairId;
+                    card.dataset.type = cardData.type;
+                    card.dataset.uniqueId = cardData.uniqueId;
+
+                    const inner = document.createElement('div');
+                    inner.className = 'card-inner';
+
+                    // Front face
+                    const front = document.createElement('div');
+                    front.className = 'card-front';
+                    if (cardData.type === 'word') {
+                        front.classList.add('word-card');
+                    } else {
+                        front.classList.add('desc-card');
+                    }
+                    const tag = document.createElement('span');
+                    tag.className = 'card-type-tag';
+                    tag.textContent = cardData.type === 'word' ? 'WORD' : 'DESC';
+                    const content = document.createElement('span');
+                    content.className = 'card-content';
+                    content.textContent = cardData.content;
+                    front.appendChild(tag);
+                    front.appendChild(content);
+
+                    // Back face
+                    const back = document.createElement('div');
+                    back.className = 'card-back';
+                    const icon = document.createElement('span');
+                    icon.className = 'card-back-icon';
+                    icon.textContent = '❓';
+                    const dots = document.createElement('span');
+                    dots.className = 'card-back-dots';
+                    for (let d = 0; d < 3; d++) {
+                        const dot = document.createElement('span');
+                        dot.className = 'card-back-dot';
+                        dots.appendChild(dot);
+                    }
+                    back.appendChild(icon);
+                    back.appendChild(dots);
+
+                    inner.appendChild(back);
+                    inner.appendChild(front);
+                    card.appendChild(inner);
+
+                    card.addEventListener('click', () => onCardClick(card, index));
+                    cardGrid.appendChild(card);
+                });
+            }
+
+            // --- Card click handler ---
+            function onCardClick(card, index) {
+                if (gameOver) return;
+                if (isLocked) return;
+                if (card.classList.contains('flipped')) return;
+                if (card.classList.contains('matched')) return;
+                if (card.classList.contains('vanished')) return;
+                if (flippedCards.length >= 2) return;
+
+                // Start timer on first ever flip
+                if (!timerStarted) {
+                    startTimer();
+                }
+
+                // Flip
+                card.classList.add('flipped');
+                flippedCards.push({ card, index });
+
+                if (flippedCards.length === 2) {
+                    isLocked = true;
+                    checkMatch();
+                }
+            }
+
+            function checkMatch() {
+                const [first, second] = flippedCards;
+                const card1 = first.card;
+                const card2 = second.card;
+                const pairId1 = card1.dataset.pairId;
+                const pairId2 = card2.dataset.pairId;
+                const type1 = card1.dataset.type;
+                const type2 = card2.dataset.type;
+
+                const isMatch = (type1 !== type2) && (pairId1 === pairId2);
+
+                if (isMatch) {
+                    // Match success
+                    setTimeout(() => {
+                        card1.classList.add('matched');
+                        card2.classList.add('matched');
+                        matchedCount++;
+                        updateProgress();
+
+                        // Vanish after short delay
+                        setTimeout(() => {
+                            card1.classList.add('fading-out');
+                            card2.classList.add('fading-out');
+                            setTimeout(() => {
+                                card1.classList.add('vanished');
+                                card2.classList.add('vanished');
+                                card1.classList.remove('flipped', 'fading-out');
+                                card2.classList.remove('flipped', 'fading-out');
+                            }, 480);
+                        }, 300);
+
+                        flippedCards = [];
+                        isLocked = false;
+
+                        // Check win
+                        if (matchedCount >= 10) {
+                            setTimeout(() => {
+                                handleWin();
+                            }, 800);
+                        }
+                    }, 200);
+                } else {
+                    // No match - flip back
+                    setTimeout(() => {
+                        card1.classList.remove('flipped');
+                        card2.classList.remove('flipped');
+                        flippedCards = [];
+                        isLocked = false;
+                    }, 900);
+                }
+            }
+
+            // --- Win ---
+            function handleWin() {
+                gameOver = true;
+                stopTimer();
+                const totalTime = formatTime(timerSeconds);
+                modalTime.textContent = totalTime;
+
+                let stars = '⭐⭐⭐';
+                if (timerSeconds <= 40) {
+                    stars = '⭐⭐⭐';
+                } else if (timerSeconds <= 80) {
+                    stars = '⭐⭐';
+                } else {
+                    stars = '⭐';
+                }
+                modalStars.textContent = stars;
+
+                overlay.classList.remove('hidden');
+                spawnConfetti();
+            }
+
+            function spawnConfetti() {
+                confettiContainer.classList.remove('hidden');
+                confettiContainer.innerHTML = '';
+                const colors = [
+                    '#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff',
+                    '#ff922b', '#845ef7', '#ff6eb4', '#20c997',
+                    '#f06595', '#fab005', '#339af0', '#51cf66',
+                ];
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < 130; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'confetti-piece';
+                    piece.style.left = Math.random() * 100 + '%';
+                    piece.style.top = -(Math.random() * 50 + 10) + 'px';
+                    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    piece.style.width = (Math.random() * 7 + 5) + 'px';
+                    piece.style.height = (Math.random() * 12 + 7) + 'px';
+                    piece.style.animationDuration = (Math.random() * 2 + 2.5) + 's';
+                    piece.style.animationDelay = Math.random() * 1.3 + 's';
+                    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    fragment.appendChild(piece);
+                }
+                confettiContainer.appendChild(fragment);
+
+                setTimeout(() => {
+                    confettiContainer.classList.add('hidden');
+                    confettiContainer.innerHTML = '';
+                }, 4200);
+            }
+
+            // --- Reset ---
+            function resetGame() {
+                stopTimer();
+                resetTimer();
+                flippedCards = [];
+                matchedCount = 0;
+                isLocked = false;
+                gameOver = false;
+                updateProgress();
+                overlay.classList.add('hidden');
+                confettiContainer.classList.add('hidden');
+                confettiContainer.innerHTML = '';
+                buildCards();
+                renderCards();
+            }
+
+            // --- Event listeners ---
+            btnRestart.addEventListener('click', resetGame);
+            btnPlayAgain.addEventListener('click', resetGame);
+
+            overlay.addEventListener('click', function(e) {
+                if (e.target === overlay) {
+                    resetGame();
+                }
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'r' || e.key === 'R') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        const activeEl = document.activeElement;
+                        if (!activeEl || activeEl === document.body ||
+                            activeEl.tagName === 'BODY' || activeEl.tagName === 'HTML') {
+                            resetGame();
+                        }
+                    }
+                }
+            });
+
+            // --- Init ---
+            function init() {
+                buildCards();
+                renderCards();
+                updateProgress();
+                timerEl.textContent = '00:00';
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
